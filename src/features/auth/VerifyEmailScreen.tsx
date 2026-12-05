@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { displayEmail } from '@/domain/models';
 import { gateway } from '@/state/gateway';
@@ -15,6 +15,7 @@ import { T } from '@/ui/Text';
 import { AppNotice } from '@/ui/notice';
 import { GradientPanel } from '@/ui/widgets';
 import { Dashboard } from '@/domain/models';
+import { KeyboardScroll } from '@/ui/keyboard';
 
 const validEmail = (v: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim());
 
@@ -80,7 +81,7 @@ export default function VerifyEmailScreen() {
 
   return (
     <Scaffold appBar={<AppBar title="Verify email" />}>
-      <ScrollView
+      <KeyboardScroll
         contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: AppSpacing.lg }}
         keyboardShouldPersistTaps="handled"
       >
@@ -138,7 +139,7 @@ export default function VerifyEmailScreen() {
             </>
           )}
         </View>
-      </ScrollView>
+      </KeyboardScroll>
     </Scaffold>
   );
 }

@@ -1,27 +1,26 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { money } from '@/core/format';
-import { Rumble, RumbleMe, RumbleRoundRow, RumbleStanding, RumbleView } from '@/domain/models';
+import { Rumble, RumbleMe, RumbleTableRow, RumbleView } from '@/domain/models';
 import { campaignThemes } from '@/features/campaigns/themes';
+import { GOLD } from './parts';
 import { requireLinkedFplTeam } from '@/features/team/linkTeam';
 import { openTopUpIfInsufficientFunds } from '@/features/wallet/insufficientFunds';
 import { gateway } from '@/state/gateway';
-import { afterPoolAction, invalidate, keys, useRumble, useRumbleRound } from '@/state/queries';
+import { afterPoolAction, invalidate, keys, useRumble } from '@/state/queries';
 import { AppSpacing, Brand, alpha, useScheme } from '@/theme/theme';
 import { FilledButton } from '@/ui/Buttons';
 import { Icon } from '@/ui/Icon';
-import { SegmentedButton } from '@/ui/Inputs';
 import { AppHeader, MaxWidth, RefreshScroll, Scaffold } from '@/ui/Scaffold';
 import { T } from '@/ui/Text';
 import { AppNotice } from '@/ui/notice';
 import { confirm } from '@/ui/overlay';
-import { AsyncContent, EmptyState, GradientPanel, Loading, ProgressBar, useNow } from '@/ui/widgets';
+import { AsyncContent, EmptyState, GradientPanel, ProgressBar, useNow } from '@/ui/widgets';
 
 const theme = campaignThemes.rumble;
-const GOLD = '#F5A524';
 const HOW_IT_WORKS = '/campaigns/royal-rumble';
 
 /** The Royal Rumble tab: join, follow the eliminations, see who is left. */
@@ -57,36 +56,14 @@ function NoRumble() {
 }
 
 function Body({ view }: { view: RumbleView }) {
-  const { rumble, me, standings } = view;
-  const scheme = useScheme();
-  const [tab, setTab] = useState<'table' | 'gameweeks'>('table');
-  const hasRounds = rumble.rounds.length > 0;
+  const { rumble, me, leaders } = view;
   return (
     <RefreshScroll onRefresh={() => invalidate(keys.rumble)} contentContainerStyle={{ padding: AppSpacing.md, paddingBottom: 40 }}>
       <MaxWidth width={760}>
         <Hero rumble={rumble} me={me} />
         {rumble.status !== 'open' && rumble.status !== 'cancelled' ? <Progress rumble={rumble} /> : null}
-        <View style={{ marginTop: 20, marginBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <T v="titleLarge" w={800}>
-            {rumble.status === 'open' ? 'Managers in' : 'The table'}
-          </T>
-          <T v="labelMedium" color={scheme.onSurfaceVariant}>
-            {rumble.status === 'open' ? `${rumble.entrants} entered` : `${rumble.alive} of ${rumble.entrants} standing`}
-          </T>
-        </View>
-        {hasRounds ? (
-          <View style={{ marginBottom: 12 }}>
-            <SegmentedButton
-              segments={[
-                { value: 'table', label: 'Standings', icon: 'leaderboard_rounded' },
-                { value: 'gameweeks', label: 'By gameweek', icon: 'calendar_view_week_rounded' },
-              ]}
-              selected={tab}
-              onChange={setTab}
-            />
-          </View>
-        ) : null}
-        {tab === 'gameweeks' && hasRounds ? <Rounds rumble={rumble} /> : <Standings rumble={rumble} standings={standings} />}
+        <View style={{ height: 20 }} />
+        <LeagueTableCard rumble={rumble} me={me} leaders={leaders} />
         <Rules rumble={rumble} />
       </MaxWidth>
     </RefreshScroll>
@@ -150,7 +127,7 @@ function Hero({ rumble, me }: { rumble: Rumble; me: RumbleMe }) {
 
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
         <Stat label="Entry" value={whole(rumble.stakeCents)} />
-        <Stat label={rumble.status === 'open' ? 'Managers' : 'Standing'} value={rumble.status === 'open' ? `${rumble.entrants}` : `${rumble.alive}/${rumble.entrants}`} />
+        <Stat label={rumble.status === 'open' ? 'Managers' : 'Standing'} value={short(rumble.status === 'open' ? rumble.entrants : rumble.alive)} />
         <Stat label="Drop" value={rumble.eliminationsPerGameweek === 0 ? 'Auto' : `${rumble.eliminationsPerGameweek}/GW`} />
       </View>
 
@@ -402,226 +379,71 @@ function Progress({ rumble }: { rumble: Rumble }) {
   );
 }
 
-// ---------------------------------------------------------------- tables
+// ---------------------------------------------------------------- league table
 
-function Standings({ rumble, standings }: { rumble: Rumble; standings: RumbleStanding[] }) {
+/** The way into the league table: counts, the reader's place and the top three. */
+function LeagueTableCard({ rumble, me, leaders }: { rumble: Rumble; me: RumbleMe; leaders: RumbleTableRow[] }) {
   const s = useScheme();
-  if (standings.length === 0) {
-    return (
+  const open = rumble.status === 'open';
+  const go = () => router.push('/league-table');
+  return (
+    <Pressable onPress={go} accessibilityRole="button" accessibilityLabel="Open the league table" style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}>
       <GradientPanel>
-        <T v="bodyMedium" color={s.onSurfaceVariant} center>
-          {rumble.status === 'open' ? 'Be the first manager in.' : 'Nobody entered this Rumble.'}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: alpha(theme.colors[0], 0.14) }}>
+            <Icon name="leaderboard_rounded" size={24} color={theme.colors[0]} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T v="titleMedium" w={800}>
+              League table
+            </T>
+            <T v="labelMedium" color={s.onSurfaceVariant} numberOfLines={2}>
+              {open
+                ? `${grouped(rumble.entrants)} ${rumble.entrants === 1 ? 'manager' : 'managers'} in so far`
+                : `${grouped(rumble.alive)} of ${grouped(rumble.entrants)} standing`}
+              {me.joined && me.position > 0 && !open ? ` · you are ${ordinal(me.position)}` : ''}
+            </T>
+          </View>
+          <Icon name="chevron_right" size={26} color={s.onSurfaceVariant} />
+        </View>
+        {leaders.length > 0 && !open ? (
+          <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: s.divider, paddingTop: 6 }}>
+            {leaders.map((row) => (
+              <View key={row.userId} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}>
+                <T v="titleSmall" mono w={800} color={row.position === 1 ? GOLD : s.onSurfaceVariant} style={{ width: 30 }}>
+                  {row.position}
+                </T>
+                <T v="bodyMedium" w={700} numberOfLines={1} style={{ flex: 1 }}>
+                  {row.displayName}
+                </T>
+                {row.lastPoints != null ? (
+                  <T v="labelMedium" mono color={s.onSurfaceVariant}>
+                    {row.lastPoints} pts · GW{row.lastGameweek}
+                  </T>
+                ) : null}
+              </View>
+            ))}
+          </View>
+        ) : null}
+        <View style={{ marginTop: 12 }}>
+          <FilledButton label="View league table" icon="leaderboard_rounded" tonal height={46} onPress={go} />
+        </View>
+        <T v="labelSmall" color={s.onSurfaceVariant} center style={{ marginTop: 8 }}>
+          Search managers, filter by gameweek or date
         </T>
       </GradientPanel>
-    );
-  }
-  const open = rumble.status === 'open';
-  return (
-    <GradientPanel padding={6}>
-      {standings.map((row, index) => (
-        <StandingRow key={row.userId} row={row} open={open} last={index === standings.length - 1} />
-      ))}
-    </GradientPanel>
+    </Pressable>
   );
 }
 
-function StandingRow({ row, open, last }: { row: RumbleStanding; open: boolean; last: boolean }) {
-  const s = useScheme();
-  const out = row.status === 'eliminated';
-  const status =
-    row.status === 'winner'
-      ? { label: 'Winner', color: GOLD, icon: 'emoji_events_rounded' }
-      : out
-        ? { label: `Out · GW${row.eliminatedGameweek}`, color: s.error, icon: 'close_rounded' }
-        : { label: open ? 'In' : 'Alive', color: s.positive, icon: 'favorite_rounded' };
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 10,
-        paddingVertical: 11,
-        borderBottomWidth: last ? 0 : 1,
-        borderBottomColor: s.divider,
-        opacity: out ? 0.62 : 1,
-      }}
-    >
-      {open ? (
-        <Avatar name={row.displayName} />
-      ) : (
-        <T v="titleSmall" mono w={800} color={row.status === 'winner' ? GOLD : s.onSurfaceVariant} style={{ width: 34 }}>
-          {row.position}
-        </T>
-      )}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <T v="bodyLarge" w={700} numberOfLines={1}>
-          {row.displayName}
-        </T>
-        <T v="labelMedium" color={s.onSurfaceVariant} numberOfLines={1}>
-          {row.teamName || 'FPL team'}
-          {row.lastPoints != null ? ` · ${row.lastPoints} pts in GW${row.lastGameweek}` : ''}
-        </T>
-      </View>
-      <StatusChip {...status} />
-    </View>
-  );
+/** 2,164 · 48.2k · 200k: fits the small stat boxes. */
+function short(n: number) {
+  if (n < 10000) return grouped(n);
+  return n < 100000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : `${Math.round(n / 1000)}k`;
 }
 
-/** Initials in a circle, for the list of managers before the table exists. */
-function Avatar({ name }: { name: string }) {
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
-  return (
-    <View style={{ width: 34, height: 34, borderRadius: 17, marginRight: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: alpha(theme.colors[0], 0.14) }}>
-      <T v="labelLarge" w={800} color={theme.colors[0]}>
-        {initials || '?'}
-      </T>
-    </View>
-  );
-}
-
-function StatusChip({ label, color, icon }: { label: string; color: string; icon: string }) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        marginLeft: 8,
-        paddingHorizontal: 9,
-        paddingVertical: 4,
-        borderRadius: 999,
-        backgroundColor: alpha(color, 0.14),
-      }}
-    >
-      <Icon name={icon} size={13} color={color} />
-      <T v="labelSmall" w={800} color={color}>
-        {label}
-      </T>
-    </View>
-  );
-}
-
-function Rounds({ rumble }: { rumble: Rumble }) {
-  const s = useScheme();
-  const [picked, setPicked] = useState<number>(rumble.rounds[0]?.gameweek ?? 0);
-  const info = rumble.rounds.find((r) => r.gameweek === picked) ?? rumble.rounds[0];
-  const round = useRumbleRound(info?.gameweek ?? null);
-  return (
-    <View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
-        {rumble.rounds.map((r) => {
-          const on = r.gameweek === info?.gameweek;
-          return (
-            <Pressable
-              key={r.gameweek}
-              onPress={() => setPicked(r.gameweek)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              style={{
-                paddingHorizontal: 14,
-                height: 36,
-                borderRadius: 999,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                backgroundColor: on ? theme.colors[1] : 'transparent',
-                borderWidth: 1,
-                borderColor: on ? theme.colors[1] : s.outline,
-              }}
-            >
-              {!r.final ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: on ? theme.accent : Brand.redCardPink }} /> : null}
-              <T v="labelLarge" mono w={800} color={on ? Brand.white : s.onSurface}>
-                GW{r.gameweek}
-              </T>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-      {info ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <Icon name={info.final ? 'verified_rounded' : 'bolt_rounded'} size={18} color={info.final ? s.positive : Brand.redCardPink} />
-          <T v="bodyMedium" color={s.onSurfaceVariant} style={{ flex: 1 }}>
-            {info.final
-              ? `Final · ${info.players} played, ${info.eliminated} eliminated`
-              : `Live · provisional. The red rows would drop if it ended now.`}
-          </T>
-        </View>
-      ) : null}
-      {round.data ? (
-        <GradientPanel padding={6}>
-          <RoundHeader />
-          {round.data.map((row, index) => (
-            <RoundRow key={row.userId} row={row} last={index === round.data.length - 1} />
-          ))}
-        </GradientPanel>
-      ) : round.isError ? (
-        <T color={s.error}>The gameweek could not be loaded. Pull to try again.</T>
-      ) : (
-        <Loading />
-      )}
-    </View>
-  );
-}
-
-function RoundHeader() {
-  const s = useScheme();
-  const cell = (text: string, width?: number, align: 'left' | 'right' = 'right') => (
-    <T v="labelSmall" w={700} color={s.onSurfaceVariant} style={{ width, flex: width ? undefined : 1, textAlign: align, letterSpacing: 0.6 }}>
-      {text}
-    </T>
-  );
-  return (
-    <View style={{ flexDirection: 'row', paddingHorizontal: 10, paddingTop: 8, paddingBottom: 6 }}>
-      {cell('#', 34, 'left')}
-      {cell('MANAGER', undefined, 'left')}
-      {cell('C', 36)}
-      {cell('PTS', 46)}
-    </View>
-  );
-}
-
-function RoundRow({ row, last }: { row: RumbleRoundRow; last: boolean }) {
-  const s = useScheme();
-  const danger = row.eliminated;
-  const tint = danger ? Brand.redCardPink : undefined;
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 10,
-        paddingVertical: 10,
-        borderRadius: danger ? 12 : 0,
-        backgroundColor: tint ? alpha(tint, 0.1) : 'transparent',
-        borderBottomWidth: last || danger ? 0 : 1,
-        borderBottomColor: s.divider,
-        marginVertical: danger ? 1 : 0,
-      }}
-    >
-      <T v="titleSmall" mono w={800} color={tint ?? s.onSurfaceVariant} style={{ width: 34 }}>
-        {row.position}
-      </T>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <T v="bodyLarge" w={700} numberOfLines={1}>
-          {row.displayName}
-        </T>
-        <T v="labelMedium" color={tint ?? s.onSurfaceVariant} numberOfLines={1}>
-          {danger ? (row.final ? 'Eliminated' : 'Danger zone') : row.teamName || 'FPL team'}
-        </T>
-      </View>
-      <T v="bodyMedium" mono color={s.onSurfaceVariant} style={{ width: 36, textAlign: 'right' }}>
-        {row.captainPoints}
-      </T>
-      <T v="titleMedium" mono w={800} color={tint ?? s.onSurface} style={{ width: 46, textAlign: 'right' }}>
-        {row.points}
-      </T>
-    </View>
-  );
+function grouped(n: number) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
 // ---------------------------------------------------------------- rules

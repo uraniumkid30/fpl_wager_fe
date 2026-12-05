@@ -443,7 +443,50 @@ export type RumbleMe = {
   eliminatedGameweek: number | null;
   payoutCents: number;
 };
-export type RumbleView = { rumble: Rumble; me: RumbleMe; standings: RumbleStanding[] };
+/** The Rumble page: the Rumble, the reader's place and the top three (the league table is paged). */
+export type RumbleView = { rumble: Rumble; me: RumbleMe; leaders: RumbleTableRow[] };
+
+/** One manager in the league table. */
+export type RumbleTableRow = {
+  /** Overall place; for a single gameweek, the place in that gameweek. */
+  position: number;
+  overallPosition: number;
+  userId: string;
+  displayName: string;
+  teamName: string;
+  status: 'alive' | 'eliminated' | 'winner';
+  eliminatedGameweek: number | null;
+  lastPoints: number | null;
+  lastGameweek: number | null;
+  /** Points in the chosen gameweeks (null without a gameweek or date filter). */
+  points: number | null;
+  played: number;
+  captainPoints: number | null;
+  /** Single gameweek still being played: would drop as things stand. */
+  inDanger: boolean;
+  payoutCents: number;
+  isMe: boolean;
+};
+export type RumbleTableFilter = {
+  q?: string;
+  status?: '' | 'alive' | 'eliminated';
+  fromGameweek?: number;
+  toGameweek?: number;
+  /** YYYY-MM-DD */
+  fromDate?: string;
+  toDate?: string;
+  page: number;
+};
+export type RumbleTablePage = {
+  items: RumbleTableRow[];
+  total: number;
+  page: number;
+  pages: number;
+  /** The gameweeks the filter covers (dates are turned into gameweeks). */
+  fromGameweek: number | null;
+  toGameweek: number | null;
+  note: string;
+};
 export type RumbleRoundRow = {
   position: number;
   userId: string;
@@ -500,7 +543,33 @@ export const parseRumbleView = (j: any): RumbleView => ({
     eliminatedGameweek: intOrNull(j.me?.eliminated_gameweek),
     payoutCents: int(j.me?.payout_cents),
   },
-  standings: Array.isArray(j.standings) ? j.standings.map(parseRumbleStanding) : [],
+  leaders: Array.isArray(j.leaders) ? j.leaders.map(parseRumbleTableRow) : [],
+});
+export const parseRumbleTableRow = (j: any): RumbleTableRow => ({
+  position: int(j.position),
+  overallPosition: int(j.overall_position),
+  userId: String(j.user_id ?? ''),
+  displayName: j.display_name ?? '',
+  teamName: j.team_name ?? '',
+  status: j.status === 'eliminated' || j.status === 'winner' ? j.status : 'alive',
+  eliminatedGameweek: intOrNull(j.eliminated_gameweek),
+  lastPoints: intOrNull(j.last_points),
+  lastGameweek: intOrNull(j.last_gameweek),
+  points: intOrNull(j.points),
+  played: int(j.played),
+  captainPoints: intOrNull(j.captain_points),
+  inDanger: !!j.in_danger,
+  payoutCents: int(j.payout_cents),
+  isMe: !!j.is_me,
+});
+export const parseRumbleTablePage = (j: any): RumbleTablePage => ({
+  items: Array.isArray(j.items) ? j.items.map(parseRumbleTableRow) : [],
+  total: int(j.total),
+  page: int(j.page, 1),
+  pages: int(j.pages),
+  fromGameweek: intOrNull(j.from_gameweek),
+  toGameweek: intOrNull(j.to_gameweek),
+  note: j.note ?? '',
 });
 export const parseRumbleRoundRow = (j: any): RumbleRoundRow => ({
   position: int(j.position),

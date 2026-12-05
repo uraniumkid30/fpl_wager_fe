@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FlatList, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 
 import { Bank, BankAccount } from '@/domain/models';
 import { gateway } from '@/state/gateway';
@@ -13,6 +13,7 @@ import { T } from '@/ui/Text';
 import { AppNotice } from '@/ui/notice';
 import { confirm, openSheet } from '@/ui/overlay';
 import { AsyncContent, Divider, EmptyState, GradientPanel } from '@/ui/widgets';
+import { KeyboardScroll } from '@/ui/keyboard';
 
 /**
  * Profile → Bank account: the one account withdrawals are paid to. The bank
@@ -187,7 +188,7 @@ export default function BankAccountScreen() {
         query={account}
         onRetry={() => invalidate(keys.bankAccount)}
         data={(saved) => (
-          <ScrollView
+          <KeyboardScroll
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingHorizontal: AppSpacing.md, paddingTop: 8, paddingBottom: 120 }}
           >
@@ -200,7 +201,7 @@ export default function BankAccountScreen() {
             ) : (
               form(saved)
             )}
-          </ScrollView>
+          </KeyboardScroll>
         )}
       />
     </Scaffold>

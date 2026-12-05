@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React from 'react';
-import { Platform, ScrollView, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppColors, Brand, alpha, useScheme } from '@/theme/theme';
@@ -10,6 +10,7 @@ import { Icon } from '@/ui/Icon';
 import { T } from '@/ui/Text';
 import { AppNotice } from '@/ui/notice';
 import { BrandMark, Divider, FadeSlideIn } from '@/ui/widgets';
+import { KeyboardScroll } from '@/ui/keyboard';
 import { Glow } from './Glow';
 import { WebQrSignIn } from './WebQrSignIn';
 
@@ -115,7 +116,7 @@ export default function WelcomeScreen() {
       {/* Two soft glows in the brand colours behind the card. */}
       <Glow color={s.dark ? Brand.pitchGreen : Brand.pitchGreen} opacity={s.dark ? 0.2 : 0.14} size={460} style={{ top: -160, left: -120 }} />
       <Glow color={s.dark ? AppColors.cyan : Brand.boardroomPurple} opacity={s.dark ? 0.18 : 0.1} size={520} style={{ bottom: -180, right: -140 }} />
-      <ScrollView
+      <KeyboardScroll
         contentContainerStyle={{
           flexGrow: 1,
           justifyContent: 'center',
@@ -136,7 +137,7 @@ export default function WelcomeScreen() {
             18+ · Play responsibly
           </T>
         </View>
-      </ScrollView>
+      </KeyboardScroll>
     </LinearGradient>
   );
 }

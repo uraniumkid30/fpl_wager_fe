@@ -162,9 +162,17 @@ src/theme/theme.ts       brand palette, light/dark schemes, type scale
   eliminated in GW n / winner), **Join** (the ordinary pool join, with a
   confirmation and the FPL-team and top-up checks) and **How it works** (the
   campaign page).
-- **Standings**: everyone, those still standing first; eliminated managers
-  show the gameweek they went out. **By gameweek**: each gameweek's scores,
-  live while it is played with the "danger zone" rows in red, final after.
+- The page no longer lists managers (it would be endless with 200,000). A
+  **League table** card shows the counts, the reader's place and the top three
+  and opens the league table (`/league-table`,
+  `src/features/rumble/LeagueTableScreen.tsx`):
+  - 20 managers a page; **‹ Page n of m ›** with first/last, or swipe the
+    table left/right to turn the page; **Jump to me** opens the reader's page;
+  - search by manager or FPL team; **All / Standing / Out**;
+  - **Gameweek** filter (one gameweek: that week's order, captain points and
+    the live danger zone in red; or a range: points summed) and **Date**
+    filter (one day or a range, own calendar; shows the gameweeks whose
+    deadline falls in it).
 - The Royal Rumble card on Home and Pools opens the Rumble page.
 - Demo builds: add `?rumble=live` to the web address to see a Rumble in play.
 
@@ -203,3 +211,20 @@ actions, so the bell and settings are never covered on narrow phones.
   - The FPL login web view, the GlobalPay/Paystack checkout and the QR camera scanner.
     These need a real phone.
   - Requests against the live API, token refresh, and the realtime socket.
+
+## Keyboard
+
+Android draws apps edge to edge, so the window no longer shrinks for the
+keyboard and fields near the bottom ended up behind it (sign-in e-mail and
+code, top-up amount, bank details, withdrawals, pool dialogs...).
+`src/ui/keyboard.tsx` fixes this everywhere at once:
+
+- `Scaffold` ends its body where the keyboard starts;
+- sheets and dialogs (`overlay.tsx`) sit above the keyboard on Android as
+  well as iOS, and shrink and scroll if they are taller than the space left;
+- `TextField` scrolls itself into view when it gets focus, inside any
+  `KeyboardScroll` (used by `RefreshScroll`, `FormDialog` and the sign-in,
+  verify-email, top-up, bank-account and pool screens).
+
+New screens get this for free by using `Scaffold`, `TextField` and
+`RefreshScroll`/`KeyboardScroll` instead of a bare `ScrollView`.

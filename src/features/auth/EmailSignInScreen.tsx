@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Platform, ScrollView, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { AppException } from '@/core/errors';
 import { auth } from '@/state/auth';
@@ -13,6 +13,7 @@ import { AppBar, Scaffold } from '@/ui/Scaffold';
 import { T } from '@/ui/Text';
 import { AppNotice } from '@/ui/notice';
 import { GradientPanel } from '@/ui/widgets';
+import { KeyboardScroll } from '@/ui/keyboard';
 
 const validEmail = (v: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim());
 
@@ -83,7 +84,7 @@ export default function EmailSignInScreen() {
     <Scaffold
       appBar={<AppBar title="Sign in with email" backIcon="arrow_back_rounded" onBack={() => router.replace('/welcome')} />}
     >
-      <ScrollView
+      <KeyboardScroll
         contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: AppSpacing.lg }}
         keyboardShouldPersistTaps="handled"
       >
@@ -174,7 +175,7 @@ export default function EmailSignInScreen() {
             and you can sign in this way next time.
           </T>
         </View>
-      </ScrollView>
+      </KeyboardScroll>
     </Scaffold>
   );
 }

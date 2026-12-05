@@ -2,7 +2,6 @@ import React, { useEffect, useRef } from 'react';
 import {
   Animated,
   BackHandler,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -14,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createStore } from '@/state/store';
 import { useScheme } from '@/theme/theme';
 import { TextButton } from './Buttons';
+import { useKeyboardOverlap } from './keyboard';
 import { T } from './Text';
 import { easeOutCubic } from './widgets';
 
@@ -102,6 +102,8 @@ function OverlayFrame({ entry }: { entry: Entry }) {
   const s = useScheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  // Sheets and dialogs sit above the keyboard on Android as well as iOS.
+  const kb = useKeyboardOverlap();
   const progress = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(progress, { toValue: 1, duration: 220, easing: easeOutCubic, useNativeDriver: false }).start();
@@ -145,20 +147,22 @@ function OverlayFrame({ entry }: { entry: Entry }) {
     return (
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 900 }}>
         {scrim}
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}
+        <View
+          ref={kb.ref}
+          onLayout={kb.onLayout}
+          collapsable={false}
+          style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: kb.overlap }}
           pointerEvents="box-none"
         >
           <Animated.View
             style={{
               width: '100%',
               maxWidth: 640,
-              maxHeight: height * 0.9,
+              maxHeight: (height - kb.overlap) * 0.9,
               backgroundColor: s.surface,
               borderTopLeftRadius: 28,
               borderTopRightRadius: 28,
-              paddingBottom: insets.bottom,
+              paddingBottom: kb.overlap > 0 ? 0 : insets.bottom,
               transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [80, 0] }) }],
               opacity: progress,
             }}
@@ -168,7 +172,7 @@ function OverlayFrame({ entry }: { entry: Entry }) {
             </View>
             {entry.render(doClose)}
           </Animated.View>
-        </KeyboardAvoidingView>
+        </View>
       </View>
     );
   }
@@ -177,21 +181,25 @@ function OverlayFrame({ entry }: { entry: Entry }) {
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 900 }}>
       {scrim}
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <View
+        ref={kb.ref}
+        onLayout={kb.onLayout}
+        collapsable={false}
         style={{
           flex: 1,
           alignItems: 'center',
           justifyContent: 'center',
           paddingHorizontal: inset.horizontal,
           paddingTop: inset.vertical + insets.top,
-          paddingBottom: inset.vertical + insets.bottom,
+          paddingBottom: kb.overlap > 0 ? kb.overlap + 12 : inset.vertical + insets.bottom,
         }}
         pointerEvents="box-none"
       >
         <Animated.View
           style={{
             width: '100%',
+            maxHeight: '100%',
+            flexShrink: 1,
             alignItems: 'center',
             opacity: progress,
             transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] }) }],
@@ -200,7 +208,7 @@ function OverlayFrame({ entry }: { entry: Entry }) {
         >
           {entry.render(doClose)}
         </Animated.View>
-      </KeyboardAvoidingView>
+      </View>
     </View>
   );
 }
@@ -222,6 +230,7 @@ export function DialogSurface({
         width: '100%',
         maxWidth,
         maxHeight,
+        flexShrink: 1,
         minWidth: 280,
         backgroundColor: s.surface,
         borderRadius: 28,

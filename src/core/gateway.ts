@@ -4,9 +4,12 @@ import {
   Campaign,
   PaymentOptions,
   RumbleRoundRow,
+  RumbleTableFilter,
+  RumbleTablePage,
   RumbleView,
   parseCampaign,
   parseRumbleRoundRow,
+  parseRumbleTablePage,
   parseRumbleView,
   parsePaymentOptions,
   AppNotification,
@@ -123,6 +126,8 @@ export interface AppGateway {
   campaign(slug: string): Promise<Campaign>;
   /** The current Royal Rumble, its table and the reader's place; null when none is running. */
   rumble(): Promise<RumbleView | null>;
+  /** One page (20 rows) of the Royal Rumble's league table. */
+  rumbleTable(filter: RumbleTableFilter): Promise<RumbleTablePage>;
   /** One gameweek of the Royal Rumble (provisional while it is played). */
   rumbleRound(gameweek: number): Promise<RumbleRoundRow[]>;
   verifyPayment(reference: string): Promise<Payment>;
@@ -447,6 +452,22 @@ export class RemoteGateway implements AppGateway {
       if (e instanceof AppException && (e.code === 'RUMBLE_NOT_FOUND' || e.code === 'ROUTE_NOT_FOUND')) return null;
       throw e;
     }
+  }
+  async rumbleTable(f: RumbleTableFilter) {
+    const query: Record<string, string> = { page: String(f.page) };
+    if (f.q?.trim()) query.q = f.q.trim();
+    if (f.status) query.status = f.status;
+    if (f.fromGameweek) {
+      query.from_gameweek = String(f.fromGameweek);
+      query.to_gameweek = String(f.toGameweek ?? f.fromGameweek);
+    } else if (f.fromDate) {
+      query.from_date = f.fromDate;
+      query.to_date = f.toDate ?? f.fromDate;
+    }
+    const qs = Object.entries(query)
+      .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+      .join('&');
+    return parseRumbleTablePage(await this.client.get(`/rumble/table?${qs}`));
   }
   async rumbleRound(gameweek: number) {
     return list(await this.client.get(`/rumble/rounds/${gameweek}`), 'items').map(parseRumbleRoundRow);

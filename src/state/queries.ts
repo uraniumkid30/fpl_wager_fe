@@ -1,4 +1,6 @@
-import { QueryClient, useQuery } from '@tanstack/react-query';
+import { QueryClient, keepPreviousData, useQuery } from '@tanstack/react-query';
+
+import type { RumbleTableFilter } from '@/domain/models';
 
 import { gateway } from './gateway';
 
@@ -37,6 +39,7 @@ export const keys = {
   campaign: (slug: string) => ['campaign', slug] as const,
   rumble: ['rumble'] as const,
   rumbleRound: (gameweek: number) => ['rumble', 'round', gameweek] as const,
+  rumbleTable: (filter: RumbleTableFilter) => ['rumble', 'table', filter] as const,
 };
 
 type Key = readonly unknown[];
@@ -84,6 +87,15 @@ export const useRumbleRound = (gameweek: number | null) =>
     queryKey: keys.rumbleRound(gameweek ?? 0),
     queryFn: () => gateway.rumbleRound(gameweek ?? 0),
     enabled: gameweek != null && gameweek > 0,
+    staleTime: 30_000,
+  });
+
+/** One page of the league table; the previous page stays on screen while the next loads. */
+export const useRumbleTable = (filter: RumbleTableFilter) =>
+  useQuery({
+    queryKey: keys.rumbleTable(filter),
+    queryFn: () => gateway.rumbleTable(filter),
+    placeholderData: keepPreviousData,
     staleTime: 30_000,
   });
 

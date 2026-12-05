@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { AppConfig } from '@/core/config';
 import { errorMessage } from '@/core/errors';
@@ -17,6 +17,7 @@ import { AppBar, Scaffold } from '@/ui/Scaffold';
 import { T } from '@/ui/Text';
 import { AppNotice } from '@/ui/notice';
 import { GradientPanel } from '@/ui/widgets';
+import { KeyboardScroll } from '@/ui/keyboard';
 import { CheckoutOutcome, openCheckout } from './checkout';
 import { rememberPendingPayment } from './pendingPayment';
 
@@ -128,7 +129,7 @@ export default function TopUpScreen() {
 
   return (
     <Scaffold appBar={<AppBar title="Top up wallet" />}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: AppSpacing.lg }} keyboardShouldPersistTaps="handled">
+      <KeyboardScroll contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: AppSpacing.lg }} keyboardShouldPersistTaps="handled">
         <View style={{ width: '100%', maxWidth: 620, alignSelf: 'center' }}>
           <GradientPanel colors={AppColors.heroPanel}>
             <Icon name="shield_outlined" color={AppColors.lime} size={34} />
@@ -206,7 +207,7 @@ export default function TopUpScreen() {
             Checkout opens securely inside the app. Your wallet is credited as soon as the payment is confirmed.
           </T>
         </View>
-      </ScrollView>
+      </KeyboardScroll>
     </Scaffold>
   );
 }

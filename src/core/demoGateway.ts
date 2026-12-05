@@ -4,7 +4,9 @@ import { AppException } from './errors';
 import {
   Campaign,
   RumbleRoundRow,
-  RumbleStanding,
+  RumbleTableFilter,
+  RumbleTablePage,
+  RumbleTableRow,
   RumbleView,
   parseCampaign,
   parseRumble,
@@ -90,50 +92,164 @@ const rumbleInPlay = () => {
 // Read once at start-up, before sign-in redirects drop the query.
 rumbleInPlay();
 
+type DemoManager = { id: string; name: string; team: string; out: number | null; points: Record<number, number> };
+const firsts = ['Olawale', 'Chuks', 'Amaka', 'Tobi', 'Ifeoma', 'Seyi', 'Kunle', 'Ngozi', 'Femi', 'Zainab', 'Emeka', 'Bisi', 'Yusuf', 'Ada', 'Tunde', 'Halima', 'Gbenga', 'Chioma', 'Dapo', 'Kemi', 'Uche', 'Lola', 'Segun', 'Funke', 'Ibrahim', 'Nneka', 'Wale', 'Aisha', 'Obinna', 'Temi'];
+const lasts = ['Mosuro', 'Paul', 'Eze', 'Adeyemi', 'Obi', 'Lawal', 'Bello', 'Okafor', 'Alade', 'Musa', 'Nwosu', 'Ajayi', 'Garba', 'Uche', 'Bakare', 'Sani', 'Ola', 'Ibe', 'Adeleke', 'Shola', 'Okoro', 'Fashola', 'Ige', 'Akande', 'Danjuma', 'Okeke', 'Balogun', 'Yusuf', 'Chukwu', 'Ogun'];
+const DEMO_ROUNDS = [12, 13, 14, 15];
+const LIVE_GW = 15;
+const hash = (n: number) => {
+  let x = (n ^ 61) ^ (n >>> 16);
+  x = (x + (x << 3)) | 0;
+  x ^= x >>> 4;
+  x = Math.imul(x, 0x27d4eb2d);
+  return Math.abs(x ^ (x >>> 15));
+};
+let demoField: DemoManager[] | null = null;
+/** 2,437 managers who entered at GW12; 91 drop each gameweek (the automatic rate). */
+function demoManagers(): DemoManager[] {
+  if (demoField) return demoField;
+  const people: DemoManager[] = [];
+  for (let i = 0; i < 2437; i++) {
+    const name = i === 6 ? 'Demo Manager' : `${firsts[i % firsts.length]} ${lasts[Math.floor(i / firsts.length) % lasts.length]}${i >= 900 ? ` ${Math.floor(i / 900) + 1}` : ''}`;
+    const points: Record<number, number> = {};
+    for (const gw of DEMO_ROUNDS) points[gw] = i === 6 ? 78 + gw : 18 + (hash(i * 97 + gw) % 80);
+    people.push({ id: `demo-${i}`, name, team: i === 6 ? 'Demo XI' : `${name.split(' ')[0]}'s XI`, out: null, points });
+  }
+  // Eliminate the bottom 91 of each final gameweek.
+  for (const gw of [12, 13, 14]) {
+    const standing = people.filter((p) => p.out == null).sort((a, b) => a.points[gw] - b.points[gw] || a.id.localeCompare(b.id));
+    standing.slice(0, 91).forEach((p) => (p.out = gw));
+  }
+  demoField = people;
+  return people;
+}
+function demoOrder(people: DemoManager[]): DemoManager[] {
+  return [...people].sort((a, b) => {
+    if ((a.out == null) !== (b.out == null)) return a.out == null ? -1 : 1;
+    if (a.out != null && b.out != null && a.out !== b.out) return b.out - a.out;
+    const gw = a.out ?? LIVE_GW;
+    return b.points[gw] - a.points[gw] || a.id.localeCompare(b.id);
+  });
+}
+const demoDeadline = (gw: number) => new Date(inDays((gw - LIVE_GW) * 7 - 3));
+
 function demoRumble(joined: boolean): RumbleView {
   if (!rumbleInPlay()) {
+    const entrants = 86 + (joined ? 1 : 0);
     const rumble = parseRumble({
       pool_id: DEMO_RUMBLE_ID, campaign_slug: 'royal-rumble', name: 'Royal Rumble', stake_cents: 100000, status: 'open',
       entry_gameweek: 21, entry_deadline: inDays(9, 5), start_gameweek: 21, end_gameweek: 38, eliminations_per_gameweek: 0,
-      processed_gameweek: null, current_gameweek: 14, entrants: 86 + (joined ? 1 : 0), alive: 86 + (joined ? 1 : 0),
-      prize_pool_cents: (86 + (joined ? 1 : 0)) * 95000, rounds: [],
+      processed_gameweek: null, current_gameweek: 14, entrants, alive: entrants, prize_pool_cents: entrants * 95000, rounds: [],
     });
-    const standings: RumbleStanding[] = demoNames.slice(0, 12).map((n, i) => ({
-      position: i + 1, userId: n, displayName: n, teamName: teamOf(n), status: 'alive', eliminatedGameweek: null,
-      lastPoints: null, lastGameweek: null, roundsSurvived: 0, payoutCents: 0,
-    }));
-    return { rumble, me: { joined, status: joined ? 'alive' : 'none', position: 0, eliminatedGameweek: null, payoutCents: 0 }, standings };
+    return { rumble, me: { joined, status: joined ? 'alive' : 'none', position: 0, eliminatedGameweek: null, payoutCents: 0 }, leaders: [] };
   }
-  const out: Record<string, number> = { 'Segun Ige': 12, 'Lola Fashola': 13, 'Uche Okoro': 14 };
-  const standings: RumbleStanding[] = demoNames.map((n, i) => ({
-    position: i + 1, userId: n, displayName: n === 'Dean Miles' ? 'Dean Miles' : n, teamName: teamOf(n),
-    status: out[n] ? 'eliminated' : 'alive', eliminatedGameweek: out[n] ?? null,
-    lastPoints: out[n] ? 31 + i : 78 - i * 2, lastGameweek: out[n] ?? 15, roundsSurvived: out[n] ? out[n] - 12 : 3, payoutCents: 0,
-  }));
+  const ordered = demoOrder(demoManagers());
+  const alive = ordered.filter((p) => p.out == null).length;
   const rumble = parseRumble({
     pool_id: DEMO_RUMBLE_ID, campaign_slug: 'royal-rumble', name: 'Royal Rumble', stake_cents: 100000, status: 'locked',
     entry_gameweek: 12, entry_deadline: inDays(-21), start_gameweek: 12, end_gameweek: 38, eliminations_per_gameweek: 0,
-    processed_gameweek: 14, current_gameweek: 15, entrants: 24, alive: 21, prize_pool_cents: 24 * 95000,
+    processed_gameweek: 14, current_gameweek: 15, entrants: ordered.length, alive, prize_pool_cents: ordered.length * 95000,
     rounds: [
-      { gameweek: 15, final: false, eliminated: 1, players: 21 },
-      { gameweek: 14, final: true, eliminated: 1, players: 22 },
-      { gameweek: 13, final: true, eliminated: 1, players: 23 },
-      { gameweek: 12, final: true, eliminated: 1, players: 24 },
+      { gameweek: 15, final: false, eliminated: 91, players: alive },
+      { gameweek: 14, final: true, eliminated: 91, players: alive + 91 },
+      { gameweek: 13, final: true, eliminated: 91, players: alive + 182 },
+      { gameweek: 12, final: true, eliminated: 91, players: alive + 273 },
     ],
   });
-  return { rumble, me: { joined: true, status: 'alive', position: 7, eliminatedGameweek: null, payoutCents: 0 }, standings };
+  const mine = ordered.findIndex((p) => p.name === 'Demo Manager');
+  const leaders = demoTable({ page: 1 }).items.slice(0, 3);
+  return { rumble, me: { joined: true, status: 'alive', position: mine + 1, eliminatedGameweek: null, payoutCents: 0 }, leaders };
+}
+
+function demoTable(f: RumbleTableFilter): RumbleTablePage {
+  const empty = (note = ''): RumbleTablePage => ({ items: [], total: 0, page: 1, pages: 0, fromGameweek: null, toGameweek: null, note });
+  if (!rumbleInPlay()) {
+    const names = demoNames.slice(0, 12);
+    if (f.fromGameweek || f.fromDate) return empty('The table starts once eliminations begin.');
+    const rows = names
+      .filter((n) => !f.q || n.toLowerCase().includes(f.q.toLowerCase()))
+      .filter(() => f.status !== 'eliminated')
+      .map((n, i): RumbleTableRow => ({
+        position: 0, overallPosition: 0, userId: n, displayName: n, teamName: teamOf(n), status: 'alive', eliminatedGameweek: null,
+        lastPoints: null, lastGameweek: null, points: null, played: 0, captainPoints: null, inDanger: false, payoutCents: 0, isMe: false,
+      }));
+    return { items: rows, total: rows.length, page: 1, pages: rows.length ? 1 : 0, fromGameweek: null, toGameweek: null, note: '' };
+  }
+  let from = f.fromGameweek ?? 0;
+  let to = f.toGameweek ?? from;
+  if (!from && f.fromDate) {
+    const start = new Date(`${f.fromDate}T00:00:00`);
+    const end = new Date(`${f.toDate ?? f.fromDate}T23:59:59`);
+    const gws = Array.from({ length: 38 }, (_, k) => k + 1).filter((gw) => demoDeadline(gw) >= start && demoDeadline(gw) <= end);
+    if (gws.length === 0) return empty('No gameweek deadline falls in that period.');
+    from = gws[0];
+    to = gws[gws.length - 1];
+  }
+  const ranged = from > 0;
+  const single = ranged && from === to;
+  const ordered = demoOrder(demoManagers());
+  const overall = new Map(ordered.map((p, i) => [p.id, i + 1]));
+  const playedIn = (p: DemoManager, gw: number) => DEMO_ROUNDS.includes(gw) && (p.out == null || p.out >= gw);
+  let rows = ordered.filter((p) => {
+    if (f.q && !`${p.name} ${p.team}`.toLowerCase().includes(f.q.toLowerCase())) return false;
+    if (f.status === 'alive' && p.out != null) return false;
+    if (f.status === 'eliminated' && p.out == null) return false;
+    if (ranged) {
+      for (let gw = from; gw <= to; gw++) if (playedIn(p, gw)) return true;
+      return false;
+    }
+    return true;
+  });
+  let dropLine = 0;
+  if (single) {
+    const field = ordered.filter((p) => playedIn(p, from));
+    field.sort((a, b) => b.points[from] - a.points[from] || a.id.localeCompare(b.id));
+    const place = new Map(field.map((p, i) => [p.id, i + 1]));
+    dropLine = field.length - 91;
+    rows = [...rows].sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0));
+    rows = rows.map((p) => ({ ...p, place: place.get(p.id) }) as DemoManager & { place?: number });
+  }
+  const total = rows.length;
+  const pages = Math.ceil(total / 20);
+  const page = Math.max(1, f.page);
+  const items = rows.slice((page - 1) * 20, page * 20).map((p): RumbleTableRow => {
+    const place = (p as DemoManager & { place?: number }).place;
+    let points: number | null = null;
+    let played = 0;
+    if (ranged) {
+      points = 0;
+      for (let gw = from; gw <= to; gw++) if (playedIn(p, gw)) {
+        points += p.points[gw];
+        played++;
+      }
+    }
+    const last = p.out ?? LIVE_GW;
+    return {
+      position: single && place ? place : overall.get(p.id) ?? 0,
+      overallPosition: overall.get(p.id) ?? 0,
+      userId: p.id,
+      displayName: p.name,
+      teamName: p.team,
+      status: p.out == null ? 'alive' : 'eliminated',
+      eliminatedGameweek: p.out,
+      lastPoints: p.points[last],
+      lastGameweek: last,
+      points,
+      played,
+      captainPoints: single ? (hash(Number(p.id.slice(5)) + from) % 24) + 2 : null,
+      inDanger: single && from === LIVE_GW && (place ?? 0) > dropLine,
+      payoutCents: 0,
+      isMe: p.name === 'Demo Manager',
+    };
+  });
+  return { items, total, page, pages, fromGameweek: ranged ? from : null, toGameweek: ranged ? to : null, note: '' };
 }
 
 function demoRound(gameweek: number): RumbleRoundRow[] {
-  const dropped: Record<number, string> = { 12: 'Segun Ige', 13: 'Lola Fashola', 14: 'Uche Okoro' };
-  const players = demoNames.filter((n) => !Object.entries(dropped).some(([gw, name]) => name === n && Number(gw) < gameweek));
-  return players.map((n, i) => {
-    const last = i === players.length - 1;
-    return {
-      position: i + 1, userId: n, displayName: n, teamName: teamOf(n), points: Math.max(18, 82 - i * 2 - (gameweek % 3)),
-      captainPoints: 4 + ((i * 7) % 20), goals: (i * 3) % 5, overallRank: 120000 + i * 35000, eliminated: last, final: gameweek < 15,
-    };
-  });
+  return demoTable({ page: 1, fromGameweek: gameweek, toGameweek: gameweek }).items.map((r) => ({
+    position: r.position, userId: r.userId, displayName: r.displayName, teamName: r.teamName, points: r.points ?? 0,
+    captainPoints: r.captainPoints ?? 0, goals: 0, overallRank: 0, eliminated: r.inDanger, final: gameweek < LIVE_GW,
+  }));
 }
 
 const pool = (j: Record<string, unknown>) =>
@@ -380,6 +496,10 @@ export class DemoGateway implements AppGateway {
   async rumbleRound(gameweek: number) {
     await wait();
     return demoRound(gameweek);
+  }
+  async rumbleTable(filter: RumbleTableFilter) {
+    await wait();
+    return demoTable(filter);
   }
   async initializePayment(a: { amountCents: number; callbackUrl: string }) {
     await wait();

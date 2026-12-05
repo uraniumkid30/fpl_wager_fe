@@ -14,6 +14,7 @@ import {
 
 import { alpha, font, useScheme } from '@/theme/theme';
 import { Icon } from './Icon';
+import { useRevealOnFocus } from './keyboard';
 import { T } from './Text';
 
 export type FieldProps = {
@@ -69,6 +70,8 @@ export function TextField(p: FieldProps) {
   const borderColor = hasError ? s.error : focused ? s.primary : s.inputBorder;
   const padV = p.dense ? 10 : 16;
   const left = p.prefixIcon ? 48 : p.dense ? 10 : 16;
+  // Scrolls the field above the keyboard when it gets focus.
+  const reveal = useRevealOnFocus();
 
   const onChange = (text: string) => {
     const next = p.allow ? [...text].filter((ch) => p.allow!.test(ch)).join('') : text;
@@ -76,7 +79,7 @@ export function TextField(p: FieldProps) {
   };
 
   return (
-    <View style={p.style}>
+    <View style={p.style} ref={reveal.ref} collapsable={false}>
       <View
         style={{
           backgroundColor: enabled ? s.inputFill : alpha(s.inputFill, 0.6),
@@ -121,10 +124,12 @@ export function TextField(p: FieldProps) {
           returnKeyType={p.returnKeyType}
           onFocus={() => {
             setFocused(true);
+            reveal.onFocus();
             p.onFocus?.();
           }}
           onBlur={() => {
             setFocused(false);
+            reveal.onBlur();
             p.onBlur?.();
           }}
           style={[

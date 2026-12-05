@@ -19,7 +19,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import React, { useEffect, useMemo } from 'react';
-import { Platform, View, useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SplashView } from '@/features/auth/SplashScreen';
@@ -29,6 +29,7 @@ import { useRealtimeSync, useWalletLive } from '@/state/realtime';
 import { settings, useSettings } from '@/state/settings';
 import { ThemeContext, schemes } from '@/theme/theme';
 import { NoticeHost } from '@/ui/notice';
+import { KeyboardRoot } from '@/ui/keyboard';
 import { OverlayHost, closeAllOverlays } from '@/ui/overlay';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -135,7 +136,7 @@ function AppBody({ ready, loading }: { ready: boolean; loading: boolean }) {
   // requests already carry it.
   const showApp = ready && !loading;
   return (
-    <View style={{ flex: 1 }}>
+    <KeyboardRoot>
       {showApp ? (
         <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
           <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
@@ -146,6 +147,6 @@ function AppBody({ ready, loading }: { ready: boolean; loading: boolean }) {
       )}
       <OverlayHost />
       <NoticeHost />
-    </View>
+    </KeyboardRoot>
   );
 }

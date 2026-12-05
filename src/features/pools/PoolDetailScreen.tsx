@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, ScrollView, View, useWindowDimensions } from 'react-native';
+import { AppState, View, useWindowDimensions } from 'react-native';
 
 import { AppConfig } from '@/core/config';
 import { AppException, errorMessage } from '@/core/errors';
@@ -42,6 +42,7 @@ import { T } from '@/ui/Text';
 import { AppNotice } from '@/ui/notice';
 import { AlertDialogView, confirm, openDialog } from '@/ui/overlay';
 import { AsyncContent, DeadlineCountdown, Divider, FitText, GradientPanel, Loading, StatusPill } from '@/ui/widgets';
+import { KeyboardScroll } from '@/ui/keyboard';
 import { DrawMethodPicker } from './CreatePoolDialog';
 import { PayoutEditor, payoutProblem } from './PayoutEditor';
 import { PoolLeaderboard } from './PoolLeaderboard';
@@ -142,7 +143,7 @@ function InviteProblem({ error, onRetry }: { error: unknown; onRetry: () => void
   const code = error instanceof AppException ? error.code : undefined;
   const notFound = code === 'INVITE_NOT_FOUND' || code === 'NOT_FOUND';
   return (
-    <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: AppSpacing.xl }}>
+    <KeyboardScroll contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: AppSpacing.xl }}>
       <Icon name={notFound ? 'link_off_rounded' : 'cloud_off_rounded'} size={48} color={s.error} />
       <View style={{ height: 16 }} />
       <T v="titleLarge" center>
@@ -162,7 +163,7 @@ function InviteProblem({ error, onRetry }: { error: unknown; onRetry: () => void
         </>
       ) : null}
       <TextButton label="Back to pools" onPress={closePage} />
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 
@@ -186,7 +187,7 @@ function Body({
   const live = item.status === 'draft' || item.status === 'open';
   useLiveRefresh(isLive(item), onChanged);
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: AppSpacing.md, paddingTop: 8, paddingBottom: 48 }}>
+    <KeyboardScroll contentContainerStyle={{ paddingHorizontal: AppSpacing.md, paddingTop: 8, paddingBottom: 48 }}>
       <GradientPanel colors={AppColors.heroPanel}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <StatusPill
@@ -293,7 +294,7 @@ function Body({
           ) : null}
         </>
       ) : null}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 
@@ -775,7 +776,7 @@ function EditPoolDialog({ pool, close, onSaving }: { pool: Pool; close: (p?: Poo
       title="Edit pool"
       content={
         <View style={{ width: '100%', maxWidth: 460, maxHeight: height * 0.55 }}>
-          <ScrollView keyboardShouldPersistTaps="handled">
+          <KeyboardScroll keyboardShouldPersistTaps="handled">
             <View style={{ height: 8 }} />
             <TextField value={name} onChangeText={setName} autoCapitalize="sentences" label="Pool name" error={errors.name} />
             <View style={{ height: 16 }} />
@@ -813,7 +814,7 @@ function EditPoolDialog({ pool, close, onSaving }: { pool: Pool; close: (p?: Poo
                 else payoutChanged.current = true;
               }}
             />
-          </ScrollView>
+          </KeyboardScroll>
         </View>
       }
       actions={

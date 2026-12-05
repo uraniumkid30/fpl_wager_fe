@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, RefreshControl, ScrollView, ScrollViewProps, StyleProp, View, ViewStyle } from 'react-native';
+import { Animated, Pressable, RefreshControl, ScrollViewInstance, ScrollViewProps, StyleProp, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { compactMoney, money } from '@/core/format';
 import { useUnreadCount, useWallet } from '@/state/queries';
 import { alpha, font, useScheme } from '@/theme/theme';
 import { IconButton } from './Buttons';
+import { KeyboardScroll, useKeyboardOverlap } from './keyboard';
 import { T } from './Text';
 import { WalletIcon } from './WalletIcon';
 import { BrandMark, easeOutCubic } from './widgets';
@@ -33,12 +34,16 @@ export function Scaffold({
 }) {
   const s = useScheme();
   const insets = useSafeAreaInsets();
+  // The body ends where the keyboard starts, so nothing typed into is hidden behind it.
+  const kb = useKeyboardOverlap();
   return (
     <View style={[{ flex: 1, backgroundColor: s.scaffold, paddingTop: topInset ? insets.top : 0 }, style]}>
       {appBar}
-      <View style={{ flex: 1 }}>
-        {children}
-        {fab}
+      <View style={{ flex: 1 }} ref={kb.ref} onLayout={kb.onLayout} collapsable={false}>
+        <View style={{ flex: 1, marginBottom: kb.overlap }}>
+          {children}
+          {fab}
+        </View>
       </View>
     </View>
   );
@@ -209,19 +214,17 @@ export function useAnimatedNumber(target: number, duration: number) {
 }
 
 /** A scroll view with pull-to-refresh (RefreshIndicator + AlwaysScrollableScrollPhysics). */
-export function RefreshScroll({
-  onRefresh,
-  children,
-  contentContainerStyle,
-  ...rest
-}: ScrollViewProps & { onRefresh?: () => Promise<unknown> }) {
+export const RefreshScroll = React.forwardRef<ScrollViewInstance, ScrollViewProps & { onRefresh?: () => Promise<unknown> }>(function RefreshScroll(
+  { onRefresh, children, contentContainerStyle, ...rest },
+  ref,
+) {
   const s = useScheme();
   const [refreshing, setRefreshing] = useState(false);
   return (
-    <ScrollView
+    <KeyboardScroll
       {...rest}
+      ref={ref}
       alwaysBounceVertical
-      keyboardShouldPersistTaps="handled"
       contentContainerStyle={[{ flexGrow: 1 }, contentContainerStyle]}
       refreshControl={
         onRefresh ? (
@@ -244,9 +247,9 @@ export function RefreshScroll({
       }
     >
       {children}
-    </ScrollView>
+    </KeyboardScroll>
   );
-}
+});
 
 /** Centers content and caps its width, as ConstrainedBox(maxWidth) in Center did. */
 export function MaxWidth({ width, children, style }: { width: number; children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
