@@ -12,6 +12,8 @@ import { BrandMark } from '@/ui/widgets';
 const destinations = [
   { name: 'home', href: '/home', label: 'Home', icon: 'home_outlined', selected: 'home_rounded' },
   { name: 'pools', href: '/pools', label: 'Pools', icon: 'emoji_events_outlined', selected: 'emoji_events_rounded' },
+  // The Royal Rumble: short label so four tabs stay tidy on small phones.
+  { name: 'rumble', href: '/rumble', label: 'Rumble', icon: 'sports_kabaddi', selected: 'sports_kabaddi' },
   { name: 'profile', href: '/profile', label: 'Profile', icon: 'person_outline_rounded', selected: 'person_rounded' },
 ] as const;
 

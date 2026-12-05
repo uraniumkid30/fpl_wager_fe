@@ -81,8 +81,10 @@ export function CampaignBanner({ campaign }: { campaign: Campaign }) {
   const theme = campaignThemes[campaign.theme];
   const now = useNow(30_000);
   const countdown = campaign.countdownTo ? shortCountdown(campaign.countdownTo, now) : null;
-  const open = () => router.push(`/campaigns/${campaign.slug}`);
-  const act = () => (campaign.ctaKind === 'none' ? open() : openCampaignAction(campaign));
+  // The card and its button go where the campaign's button points (the Royal
+  // Rumble page, for the Rumble); a campaign without one opens its own page.
+  const act = () => openCampaignAction(campaign);
+  const open = act;
 
   return (
     <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${campaign.title}. ${campaign.tagline}`}>

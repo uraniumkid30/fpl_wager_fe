@@ -3,7 +3,11 @@ import * as Crypto from 'expo-crypto';
 import {
   Campaign,
   PaymentOptions,
+  RumbleRoundRow,
+  RumbleView,
   parseCampaign,
+  parseRumbleRoundRow,
+  parseRumbleView,
   parsePaymentOptions,
   AppNotification,
   AppSettings,
@@ -117,6 +121,10 @@ export interface AppGateway {
   /** Live marketing campaigns for a place in the app. */
   campaigns(placement: 'home' | 'pools'): Promise<Campaign[]>;
   campaign(slug: string): Promise<Campaign>;
+  /** The current Royal Rumble, its table and the reader's place; null when none is running. */
+  rumble(): Promise<RumbleView | null>;
+  /** One gameweek of the Royal Rumble (provisional while it is played). */
+  rumbleRound(gameweek: number): Promise<RumbleRoundRow[]>;
   verifyPayment(reference: string): Promise<Payment>;
   banks(): Promise<Bank[]>;
   bankAccount(): Promise<BankAccount | null>;
@@ -431,7 +439,19 @@ export class RemoteGateway implements AppGateway {
   }
   async campaign(slug: string) {
     return parseCampaign(await this.client.get(`/campaigns/${encodeURIComponent(slug)}`));
+  }  async rumble() {
+    try {
+      return parseRumbleView(await this.client.get('/rumble'));
+    } catch (e) {
+      // No Royal Rumble running, or a server from before it existed.
+      if (e instanceof AppException && (e.code === 'RUMBLE_NOT_FOUND' || e.code === 'ROUTE_NOT_FOUND')) return null;
+      throw e;
+    }
   }
+  async rumbleRound(gameweek: number) {
+    return list(await this.client.get(`/rumble/rounds/${gameweek}`), 'items').map(parseRumbleRoundRow);
+  }
+
   async initializePayment(a: { amountCents: number; callbackUrl: string; cancelUrl: string }) {
     return parsePayment(
       await this.client.post(

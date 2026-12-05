@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, RefreshControl, ScrollView, ScrollViewProps, StyleProp, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { money } from '@/core/format';
+import { compactMoney, money } from '@/core/format';
 import { useUnreadCount, useWallet } from '@/state/queries';
 import { alpha, font, useScheme } from '@/theme/theme';
 import { IconButton } from './Buttons';
@@ -78,7 +78,8 @@ export function AppBar({
           title
         )}
       </View>
-      {actions ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>{actions}</View> : null}
+      {/* The actions keep their size; the title gives way (and ends in "…" if it must). */}
+      {actions ? <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>{actions}</View> : null}
     </View>
   );
 }
@@ -169,6 +170,7 @@ function WalletPill({ cents, onPress }: { cents: number; onPress: () => void }) 
         paddingBottom: 5,
         paddingLeft: 5,
         paddingRight: 12,
+        flexShrink: 0,
         borderRadius: 999,
         backgroundColor: alpha(accent, pressed ? 0.16 : 0.09),
         borderWidth: 1,
@@ -187,27 +189,11 @@ function WalletPill({ cents, onPress }: { cents: number; onPress: () => void }) 
       >
         <WalletIcon size={16} color={accent} strokeWidth={1.7} />
       </View>
-      <View style={{ width: 8 }} />
-      <ShrinkText text={money(Math.round(shown))} maxWidth={108} color={s.onSurface} />
-    </Pressable>
-  );
-}
-
-/** A one-line figure that scales down to fit maxWidth. */
-function ShrinkText({ text, maxWidth, color }: { text: string; maxWidth: number; color: string }) {
-  const [natural, setNatural] = useState(0);
-  const size = natural > maxWidth ? (13.5 * maxWidth) / natural : 13.5;
-  return (
-    <View style={{ maxWidth }}>
-      <T mono style={{ fontSize: size, lineHeight: 18, ...font(800, true), color }} numberOfLines={1}>
-        {text}
+      <View style={{ width: 7 }} />
+      <T mono style={{ fontSize: 13.5, lineHeight: 18, ...font(800, true), color: s.onSurface }} numberOfLines={1}>
+        {compactMoney(Math.round(shown))}
       </T>
-      <View style={{ position: 'absolute', opacity: 0, width: 1000, flexDirection: 'row' }} pointerEvents="none">
-        <T mono style={{ fontSize: 13.5, ...font(800, true) }} onLayout={(e) => setNatural(e.nativeEvent.layout.width)}>
-          {text}
-        </T>
-      </View>
-    </View>
+    </Pressable>
   );
 }
 

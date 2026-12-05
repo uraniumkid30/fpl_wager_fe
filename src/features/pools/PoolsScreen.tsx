@@ -40,7 +40,7 @@ type Tab = 'active' | 'past';
 export default function PoolsScreen() {
   const [tab, setTab] = useState<Tab>('active');
   return (
-    <Scaffold appBar={<AppHeader title="Gameweek pools" />}>
+    <Scaffold appBar={<AppHeader title="Pools" />}>
       <View style={{ paddingHorizontal: AppSpacing.md, paddingTop: 4, paddingBottom: 10 }}>
         <SegmentedButton<Tab>
           segments={[

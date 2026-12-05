@@ -69,9 +69,23 @@ eas submit -p android|ios
 
 ## Website on Vercel
 
-`vercel.json` replaces `vercel_build.sh`: it runs `npx expo export --platform web`
-into `dist/` and rewrites every path to `index.html`. Set `EXPO_PUBLIC_API_BASE_URL`
-in the Vercel project's environment variables.
+`vercel.json` runs `npm ci`, then `vercel_build.sh`, and serves `dist/` with every
+path rewritten to `index.html`. The script replaces the old Flutter one (no SDK to
+clone): it checks the settings, type-checks, and runs `expo export --platform web`.
+It stops the build if `EXPO_PUBLIC_API_BASE_URL` is missing or not `https://`, or
+if `EXPO_PUBLIC_ENABLE_DEV_CREDIT` is `true` in production.
+
+In Vercel: import the project with the framework preset left as "Other" (the
+settings come from `vercel.json`), and add under Settings > Environment Variables:
+
+| Variable | Value |
+|---|---|
+| `EXPO_PUBLIC_API_BASE_URL` | `https://api.yourdomain.com` (required) |
+| `EXPO_PUBLIC_USE_DEMO_DATA` | `false` (`true` builds a demo with no server) |
+| `EXPO_PUBLIC_ENABLE_DEV_CREDIT` | `false` |
+| `EXPO_PUBLIC_PAYMENT_CALLBACK_URL` | optional override |
+
+Node 22 is used (`engines` in `package.json`).
 
 Changes from the Flutter website:
 
@@ -139,6 +153,26 @@ src/theme/theme.ts       brand palette, light/dark schemes, type scale
   theme (`rumble`, `pitch`, `cyan`, `gold`, `midnight`), placements and the button
   come from the admin's Campaigns page; nothing is hard-coded except the theme
   colours. No live campaign means no slot.
+
+## Royal Rumble
+
+- A fourth tab, **Rumble** (`src/app/(tabs)/rumble.tsx`,
+  `src/features/rumble/RumbleScreen.tsx`): prize pool, entry fee, managers,
+  the entries-close countdown, the reader's status (in / still standing /
+  eliminated in GW n / winner), **Join** (the ordinary pool join, with a
+  confirmation and the FPL-team and top-up checks) and **How it works** (the
+  campaign page).
+- **Standings**: everyone, those still standing first; eliminated managers
+  show the gameweek they went out. **By gameweek**: each gameweek's scores,
+  live while it is played with the "danger zone" rows in red, final after.
+- The Royal Rumble card on Home and Pools opens the Rumble page.
+- Demo builds: add `?rumble=live` to the web address to see a Rumble in play.
+
+## Header
+
+The wallet balance in the header is shortened above ₦100,000 (₦250.5K,
+₦1.07M); the full amount is on the wallet page. The title gives way to the
+actions, so the bell and settings are never covered on narrow phones.
 
 ## Security notes (unchanged behaviour)
 

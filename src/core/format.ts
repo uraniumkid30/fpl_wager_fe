@@ -13,6 +13,22 @@ export function money(cents: number): string {
   return `${naira < 0 ? '-' : ''}₦${text}`;
 }
 
+/**
+ * A balance short enough for the header: "₦85,500", "₦850.50", "₦250.5K",
+ * "₦1.07M". The full amount is on the wallet page.
+ */
+export function compactMoney(cents: number): string {
+  const naira = cents / 100;
+  const abs = Math.abs(naira);
+  const sign = naira < 0 ? '-' : '';
+  const trim = (n: number, digits: number) => n.toFixed(digits).replace(/\.?0+$/, '');
+  if (abs >= 1e9) return `${sign}₦${trim(abs / 1e9, 2)}B`;
+  if (abs >= 1e6) return `${sign}₦${trim(abs / 1e6, 2)}M`;
+  if (abs >= 1e5) return `${sign}₦${trim(abs / 1e3, 1)}K`;
+  const whole = Number.isInteger(abs);
+  return `${sign}₦${new Intl.NumberFormat('en-NG', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(abs)}`;
+}
+
 /** "+ ₦300.00" for money coming in, "− ₦300.00" for money going out. */
 export function signedMoney(cents: number): string {
   if (cents === 0) return money(0);

@@ -399,3 +399,118 @@ export const parseCampaign = (j: any): Campaign => ({
   countdownTo: parseDate(j.countdown_to),
   countdownLabel: j.countdown_label ?? '',
 });
+
+// ---------------------------------------------------------------- royal rumble
+export type RumbleStatus = 'open' | 'locked' | 'scoring' | 'settled' | 'cancelled';
+export type RumbleRoundInfo = { gameweek: number; final: boolean; eliminated: number; players: number };
+export type Rumble = {
+  poolId: string;
+  campaignSlug: string;
+  name: string;
+  stakeCents: number;
+  status: RumbleStatus;
+  /** Entries close at this gameweek's deadline. */
+  entryGameweek: number;
+  entryDeadline: Date | null;
+  startGameweek: number;
+  endGameweek: number;
+  /** 0 = automatic. */
+  eliminationsPerGameweek: number;
+  processedGameweek: number | null;
+  currentGameweek: number;
+  entrants: number;
+  alive: number;
+  prizePoolCents: number;
+  /** Newest first. */
+  rounds: RumbleRoundInfo[];
+};
+export type RumbleStanding = {
+  position: number;
+  userId: string;
+  displayName: string;
+  teamName: string;
+  status: 'alive' | 'eliminated' | 'winner';
+  eliminatedGameweek: number | null;
+  lastPoints: number | null;
+  lastGameweek: number | null;
+  roundsSurvived: number;
+  payoutCents: number;
+};
+export type RumbleMe = {
+  joined: boolean;
+  status: 'none' | 'alive' | 'eliminated' | 'winner';
+  position: number;
+  eliminatedGameweek: number | null;
+  payoutCents: number;
+};
+export type RumbleView = { rumble: Rumble; me: RumbleMe; standings: RumbleStanding[] };
+export type RumbleRoundRow = {
+  position: number;
+  userId: string;
+  displayName: string;
+  teamName: string;
+  points: number;
+  captainPoints: number;
+  goals: number;
+  overallRank: number;
+  /** Dropped this gameweek; while it is still being played: would drop as things stand. */
+  eliminated: boolean;
+  final: boolean;
+};
+
+const rumbleStatuses: RumbleStatus[] = ['open', 'locked', 'scoring', 'settled', 'cancelled'];
+export const parseRumble = (j: any): Rumble => ({
+  poolId: String(j.pool_id ?? ''),
+  campaignSlug: j.campaign_slug ?? '',
+  name: j.name ?? 'Royal Rumble',
+  stakeCents: int(j.stake_cents),
+  status: rumbleStatuses.includes(j.status) ? j.status : 'open',
+  entryGameweek: int(j.entry_gameweek, 1),
+  entryDeadline: parseDate(j.entry_deadline),
+  startGameweek: int(j.start_gameweek, 1),
+  endGameweek: int(j.end_gameweek, 38),
+  eliminationsPerGameweek: int(j.eliminations_per_gameweek),
+  processedGameweek: intOrNull(j.processed_gameweek),
+  currentGameweek: int(j.current_gameweek),
+  entrants: int(j.entrants),
+  alive: int(j.alive),
+  prizePoolCents: int(j.prize_pool_cents),
+  rounds: Array.isArray(j.rounds)
+    ? j.rounds.map((r: any) => ({ gameweek: int(r.gameweek), final: !!r.final, eliminated: int(r.eliminated), players: int(r.players) }))
+    : [],
+});
+export const parseRumbleStanding = (j: any): RumbleStanding => ({
+  position: int(j.position),
+  userId: String(j.user_id ?? ''),
+  displayName: j.display_name ?? '',
+  teamName: j.team_name ?? '',
+  status: j.status === 'eliminated' || j.status === 'winner' ? j.status : 'alive',
+  eliminatedGameweek: intOrNull(j.eliminated_gameweek),
+  lastPoints: intOrNull(j.last_points),
+  lastGameweek: intOrNull(j.last_gameweek),
+  roundsSurvived: int(j.rounds_survived),
+  payoutCents: int(j.payout_cents),
+});
+export const parseRumbleView = (j: any): RumbleView => ({
+  rumble: parseRumble(j.rumble ?? {}),
+  me: {
+    joined: !!j.me?.joined,
+    status: ['alive', 'eliminated', 'winner'].includes(j.me?.status) ? j.me.status : 'none',
+    position: int(j.me?.position),
+    eliminatedGameweek: intOrNull(j.me?.eliminated_gameweek),
+    payoutCents: int(j.me?.payout_cents),
+  },
+  standings: Array.isArray(j.standings) ? j.standings.map(parseRumbleStanding) : [],
+});
+export const parseRumbleRoundRow = (j: any): RumbleRoundRow => ({
+  position: int(j.position),
+  userId: String(j.user_id ?? ''),
+  displayName: j.display_name ?? '',
+  teamName: j.team_name ?? '',
+  points: int(j.points),
+  captainPoints: int(j.captain_points),
+  goals: int(j.goals),
+  overallRank: int(j.overall_rank),
+  eliminated: !!j.eliminated,
+  final: !!j.final,
+});

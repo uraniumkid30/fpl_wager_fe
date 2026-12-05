@@ -38,6 +38,8 @@ function onResources(resources: Set<string>, resourceId: string | null) {
     if (resourceId) invalidate(keys.campaign(resourceId));
   }
   if (resources.has('payment_options')) invalidate(keys.paymentOptions);
+  // Someone joined the Royal Rumble, a gameweek was scored or the live table moved.
+  if (resources.has('rumble')) invalidate(keys.rumble);
 }
 
 function catchUp() {
@@ -53,6 +55,7 @@ function catchUp() {
     keys.withdrawals,
     keys.campaignsAll,
     keys.paymentOptions,
+    keys.rumble,
   );
 }
 

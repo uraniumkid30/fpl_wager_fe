@@ -35,6 +35,8 @@ export const keys = {
   campaignsAll: ['campaigns'] as const,
   campaigns: (placement: 'home' | 'pools') => ['campaigns', placement] as const,
   campaign: (slug: string) => ['campaign', slug] as const,
+  rumble: ['rumble'] as const,
+  rumbleRound: (gameweek: number) => ['rumble', 'round', gameweek] as const,
 };
 
 type Key = readonly unknown[];
@@ -75,5 +77,15 @@ export const useCampaigns = (placement: 'home' | 'pools') =>
 export const useCampaign = (slug: string) =>
   useQuery({ queryKey: keys.campaign(slug), queryFn: () => gateway.campaign(slug) });
 
+/** The Royal Rumble: null when none is running. Under ['rumble'], so one invalidation refreshes its rounds too. */
+export const useRumble = () => useQuery({ queryKey: keys.rumble, queryFn: () => gateway.rumble(), staleTime: 30_000 });
+export const useRumbleRound = (gameweek: number | null) =>
+  useQuery({
+    queryKey: keys.rumbleRound(gameweek ?? 0),
+    queryFn: () => gateway.rumbleRound(gameweek ?? 0),
+    enabled: gameweek != null && gameweek > 0,
+    staleTime: 30_000,
+  });
+
 /** What every pool action (create, join, leave, join by invite) refreshes. */
-export const afterPoolAction = () => invalidate(keys.pools, keys.gameweekHistory, keys.dashboard, keys.wallet);
+export const afterPoolAction = () => invalidate(keys.pools, keys.gameweekHistory, keys.dashboard, keys.wallet, keys.rumble);
