@@ -118,7 +118,7 @@ function Hero({ rumble, me }: { rumble: Rumble; me: RumbleMe }) {
 
       <View style={{ marginTop: 10 }}>
         <T v="labelSmall" color={alpha(Brand.white, 0.66)} style={{ letterSpacing: 1 }}>
-          {rumble.status === 'settled' ? 'PRIZE POOL · PAID' : 'PRIZE POOL · WINNER TAKES ALL'}
+          {rumble.status === 'settled' ? 'PRIZE · PAID' : rumble.fixedPrizeCents != null ? 'PRIZE · WINNER TAKES ALL' : 'PRIZE POOL · WINNER TAKES ALL'}
         </T>
         <T mono w={800} color={Brand.white} style={{ fontSize: 34, lineHeight: 42, letterSpacing: -1 }}>
           {whole(rumble.prizePoolCents)}
@@ -126,7 +126,7 @@ function Hero({ rumble, me }: { rumble: Rumble; me: RumbleMe }) {
       </View>
 
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-        <Stat label="Entry" value={whole(rumble.stakeCents)} />
+        <Stat label="Entry" value={entryLabel(rumble)} />
         <Stat label={rumble.status === 'open' ? 'Managers' : 'Standing'} value={short(rumble.status === 'open' ? rumble.entrants : rumble.alive)} />
         <Stat label="Drop" value={rumble.eliminationsPerGameweek === 0 ? 'Auto' : `${rumble.eliminationsPerGameweek}/GW`} />
       </View>
@@ -261,11 +261,13 @@ function Actions({ rumble, me }: { rumble: Rumble; me: RumbleMe }) {
   const canJoin = rumble.status === 'open' && !me.joined;
   const join = async () => {
     if (!(await requireLinkedFplTeam('pool'))) return;
+    const free = rumble.stakeCents === 0;
     const fee = whole(rumble.stakeCents);
+    const prize = rumble.fixedPrizeCents != null ? `the ${whole(rumble.fixedPrizeCents)} prize` : 'the prize pool';
     const ok = await confirm({
       title: 'Join the Royal Rumble?',
-      message: `${fee} comes out of your wallet now. Eliminations run from Gameweek ${rumble.startGameweek} to ${rumble.endGameweek}, and the last manager standing takes the prize pool.`,
-      confirmLabel: `Join for ${fee}`,
+      message: `${free ? 'It is free to enter.' : `${fee} comes out of your wallet now.`} Eliminations run from Gameweek ${rumble.startGameweek} to ${rumble.endGameweek}, and the last manager standing takes ${prize}.`,
+      confirmLabel: free ? 'Join for free' : `Join for ${fee}`,
     });
     if (!ok) return;
     setBusy(true);
@@ -302,7 +304,7 @@ function Actions({ rumble, me }: { rumble: Rumble; me: RumbleMe }) {
         >
           <Icon name="sports_kabaddi" size={20} color={Brand.boardroomPurple} />
           <T v="labelLarge" w={800} color={Brand.boardroomPurple}>
-            {busy ? 'Joining…' : `Join for ${whole(rumble.stakeCents)}`}
+            {busy ? 'Joining…' : rumble.stakeCents === 0 ? 'Join for free' : `Join for ${whole(rumble.stakeCents)}`}
           </T>
         </Pressable>
       ) : null}
@@ -436,6 +438,11 @@ function LeagueTableCard({ rumble, me, leaders }: { rumble: Rumble; me: RumbleMe
   );
 }
 
+/** "Free" or the fee. */
+function entryLabel(rumble: Rumble) {
+  return rumble.stakeCents === 0 ? 'Free' : whole(rumble.stakeCents);
+}
+
 /** 2,164 · 48.2k · 200k: fits the small stat boxes. */
 function short(n: number) {
   if (n < 10000) return grouped(n);
@@ -465,7 +472,12 @@ function Rules({ rumble }: { rumble: Rumble }) {
     ],
     ['swap_horiz_rounded', "Hits don't count: make as many transfers as you like."],
     ['balance_rounded', 'Level on points? Captain points decide, then goals scored by your team, then overall rank.'],
-    ['emoji_events_rounded', 'The last manager standing takes the whole prize pool.'],
+    [
+      'emoji_events_rounded',
+      rumble.fixedPrizeCents != null
+        ? `${rumble.stakeCents === 0 ? 'Free to enter. ' : ''}The last manager standing takes the ${whole(rumble.fixedPrizeCents)} prize, put up by FPLboardman.`
+        : 'The last manager standing takes the whole prize pool.',
+    ],
   ];
   return (
     <GradientPanel style={{ marginTop: 20 }}>

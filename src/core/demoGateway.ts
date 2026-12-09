@@ -137,18 +137,18 @@ function demoRumble(joined: boolean): RumbleView {
   if (!rumbleInPlay()) {
     const entrants = 86 + (joined ? 1 : 0);
     const rumble = parseRumble({
-      pool_id: DEMO_RUMBLE_ID, campaign_slug: 'royal-rumble', name: 'Royal Rumble', stake_cents: 100000, status: 'open',
+      pool_id: DEMO_RUMBLE_ID, campaign_slug: 'royal-rumble', name: 'Royal Rumble', stake_cents: 0, status: 'open', fixed_prize_cents: 10000000, house_cut_bps: 0,
       entry_gameweek: 21, entry_deadline: inDays(9, 5), start_gameweek: 21, end_gameweek: 38, eliminations_per_gameweek: 0,
-      processed_gameweek: null, current_gameweek: 14, entrants, alive: entrants, prize_pool_cents: entrants * 95000, rounds: [],
+      processed_gameweek: null, current_gameweek: 14, entrants, alive: entrants, prize_pool_cents: 10000000, rounds: [],
     });
     return { rumble, me: { joined, status: joined ? 'alive' : 'none', position: 0, eliminatedGameweek: null, payoutCents: 0 }, leaders: [] };
   }
   const ordered = demoOrder(demoManagers());
   const alive = ordered.filter((p) => p.out == null).length;
   const rumble = parseRumble({
-    pool_id: DEMO_RUMBLE_ID, campaign_slug: 'royal-rumble', name: 'Royal Rumble', stake_cents: 100000, status: 'locked',
+    pool_id: DEMO_RUMBLE_ID, campaign_slug: 'royal-rumble', name: 'Royal Rumble', stake_cents: 0, status: 'locked', fixed_prize_cents: 10000000, house_cut_bps: 0,
     entry_gameweek: 12, entry_deadline: inDays(-21), start_gameweek: 12, end_gameweek: 38, eliminations_per_gameweek: 0,
-    processed_gameweek: 14, current_gameweek: 15, entrants: ordered.length, alive, prize_pool_cents: ordered.length * 95000,
+    processed_gameweek: 14, current_gameweek: 15, entrants: ordered.length, alive, prize_pool_cents: 10000000,
     rounds: [
       { gameweek: 15, final: false, eliminated: 91, players: alive },
       { gameweek: 14, final: true, eliminated: 91, players: alive + 91 },

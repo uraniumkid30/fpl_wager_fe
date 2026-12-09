@@ -421,6 +421,10 @@ export type Rumble = {
   entrants: number;
   alive: number;
   prizePoolCents: number;
+  /** A prize FPLboardman puts up (the winner takes it whatever came in); null when the prize is the entry fees less the cut. */
+  fixedPrizeCents: number | null;
+  /** FPLboardman's share of entry fees, in basis points (500 = 5%). */
+  houseCutBps: number;
   /** Newest first. */
   rounds: RumbleRoundInfo[];
 };
@@ -518,6 +522,8 @@ export const parseRumble = (j: any): Rumble => ({
   entrants: int(j.entrants),
   alive: int(j.alive),
   prizePoolCents: int(j.prize_pool_cents),
+  fixedPrizeCents: intOrNull(j.fixed_prize_cents),
+  houseCutBps: int(j.house_cut_bps, 500),
   rounds: Array.isArray(j.rounds)
     ? j.rounds.map((r: any) => ({ gameweek: int(r.gameweek), final: !!r.final, eliminated: int(r.eliminated), players: int(r.players) }))
     : [],
