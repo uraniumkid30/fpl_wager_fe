@@ -400,7 +400,7 @@ export class DemoGateway implements AppGateway {
     if (id === DEMO_RUMBLE_ID) {
       this.rumbleJoined = true;
       this.balance -= 100000;
-      return pool({ id, name: 'Royal Rumble', gameweek: 21, stake_cents: 100000, pool_kind: 'rumble', membership_status: 'active' });
+      return pool({ id, name: 'Royal Rumble', gameweek: 21, stake_cents: 0, pool_kind: 'rumble', membership_status: 'active' });
     }
     const i = this.poolItems.findIndex((p) => p.id === id);
     const old = this.poolItems[i];
@@ -411,6 +411,10 @@ export class DemoGateway implements AppGateway {
   }
   async leavePool(id: string) {
     await wait();
+    if (id === DEMO_RUMBLE_ID) {
+      this.rumbleJoined = false;
+      return pool({ id, name: 'Royal Rumble', gameweek: 21, stake_cents: 0, pool_kind: 'rumble', membership_status: null });
+    }
     const i = this.poolItems.findIndex((p) => p.id === id);
     const old = this.poolItems[i];
     const updated = { ...old, prizePoolCents: old.prizePoolCents - old.stakeCents, memberCount: old.memberCount - 1, membershipStatus: null };

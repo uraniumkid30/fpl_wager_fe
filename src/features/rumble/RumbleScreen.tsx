@@ -118,7 +118,7 @@ function Hero({ rumble, me }: { rumble: Rumble; me: RumbleMe }) {
 
       <View style={{ marginTop: 10 }}>
         <T v="labelSmall" color={alpha(Brand.white, 0.66)} style={{ letterSpacing: 1 }}>
-          {rumble.status === 'settled' ? 'PRIZE · PAID' : rumble.fixedPrizeCents != null ? 'PRIZE · WINNER TAKES ALL' : 'PRIZE POOL · WINNER TAKES ALL'}
+          {rumble.status === 'settled' ? 'PRIZE · PAID' : rumble.fixedPrizeCents != null ? 'PRIZE TO BE WON · WINNER TAKES ALL' : 'PRIZE POOL · WINNER TAKES ALL'}
         </T>
         <T mono w={800} color={Brand.white} style={{ fontSize: 34, lineHeight: 42, letterSpacing: -1 }}>
           {whole(rumble.prizePoolCents)}
@@ -220,7 +220,7 @@ function MeStrip({ rumble, me }: { rumble: Rumble; me: RumbleMe }) {
   } else if (me.joined && rumble.status === 'open') {
     icon = 'check_circle_rounded';
     color = theme.accent;
-    text = `You're in. Eliminations start in Gameweek ${rumble.startGameweek}.`;
+    text = `You're in. Eliminations start in Gameweek ${rumble.startGameweek}. You can leave until entries close.`;
   } else if (me.joined) {
     icon = 'local_fire_department_rounded';
     color = theme.accent;
@@ -259,6 +259,31 @@ function MeStrip({ rumble, me }: { rumble: Rumble; me: RumbleMe }) {
 function Actions({ rumble, me }: { rumble: Rumble; me: RumbleMe }) {
   const [busy, setBusy] = useState(false);
   const canJoin = rumble.status === 'open' && !me.joined;
+  // Managers can change their mind until entries close.
+  const canLeave = rumble.status === 'open' && me.joined && me.status === 'alive';
+  const leave = async () => {
+    const free = rumble.stakeCents === 0;
+    const ok = await confirm({
+      title: 'Leave the Royal Rumble?',
+      message: free
+        ? 'You can join again until entries close.'
+        : `Your ${whole(rumble.stakeCents)} entry fee goes back to your wallet. You can join again until entries close.`,
+      confirmLabel: 'Leave',
+      destructive: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await gateway.leavePool(rumble.poolId);
+      afterPoolAction();
+      AppNotice.success(free ? 'You left the Royal Rumble.' : 'You left the Royal Rumble. Your entry fee is back in your wallet.');
+    } catch (error) {
+      invalidate(keys.rumble);
+      AppNotice.error(error ?? 'You could not leave the Royal Rumble. Entries may have just closed.');
+    } finally {
+      setBusy(false);
+    }
+  };
   const join = async () => {
     if (!(await requireLinkedFplTeam('pool'))) return;
     const free = rumble.stakeCents === 0;
@@ -305,6 +330,32 @@ function Actions({ rumble, me }: { rumble: Rumble; me: RumbleMe }) {
           <Icon name="sports_kabaddi" size={20} color={Brand.boardroomPurple} />
           <T v="labelLarge" w={800} color={Brand.boardroomPurple}>
             {busy ? 'Joining…' : rumble.stakeCents === 0 ? 'Join for free' : `Join for ${whole(rumble.stakeCents)}`}
+          </T>
+        </Pressable>
+      ) : null}
+      {canLeave ? (
+        <Pressable
+          onPress={leave}
+          disabled={busy}
+          accessibilityRole="button"
+          style={({ pressed }) => ({
+            flexGrow: 1,
+            minWidth: 150,
+            height: 50,
+            borderRadius: 999,
+            borderWidth: 1.5,
+            borderColor: alpha(Brand.redCardPink, 0.8),
+            backgroundColor: alpha(Brand.redCardPink, pressed ? 0.3 : 0.14),
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexDirection: 'row',
+            gap: 8,
+            opacity: busy ? 0.6 : 1,
+          })}
+        >
+          <Icon name="logout_rounded" size={18} color={Brand.white} />
+          <T v="labelLarge" w={800} color={Brand.white}>
+            {busy ? 'Leaving…' : 'Leave'}
           </T>
         </Pressable>
       ) : null}

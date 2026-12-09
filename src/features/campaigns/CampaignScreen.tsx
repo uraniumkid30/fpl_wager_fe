@@ -3,7 +3,8 @@ import React from 'react';
 import { View } from 'react-native';
 
 import { Campaign } from '@/domain/models';
-import { invalidate, keys, useCampaign } from '@/state/queries';
+import { money } from '@/core/format';
+import { invalidate, keys, useCampaign, useRumble } from '@/state/queries';
 import { AppSpacing, Brand, alpha, useScheme } from '@/theme/theme';
 import { FilledButton } from '@/ui/Buttons';
 import { Icon } from '@/ui/Icon';
@@ -36,6 +37,11 @@ export function CampaignScreen({ slug }: { slug: string }) {
 
 function Hero({ campaign }: { campaign: Campaign }) {
   const theme = campaignThemes[campaign.theme];
+  // The Royal Rumble's campaign shows the prize and entry fee as they are now.
+  const rumbleQuery = useRumble();
+  const rumble = rumbleQuery.data?.rumble.campaignSlug === campaign.slug ? rumbleQuery.data.rumble : null;
+  const whole = (cents: number) => money(cents).replace(/\.00$/, '');
+  const highlights = rumble ? campaign.highlights.filter((h) => !/^(entry|prize|runs)/i.test(h.label)) : campaign.highlights;
   return (
     <LinearGradient
       colors={theme.colors}
@@ -64,10 +70,25 @@ function Hero({ campaign }: { campaign: Campaign }) {
           {campaign.tagline}
         </T>
       ) : null}
+      {rumble ? (
+        <View style={{ marginTop: 18, padding: 16, borderRadius: 20, backgroundColor: alpha(Brand.midnight, 0.4), borderWidth: 1, borderColor: alpha(Brand.white, 0.14) }}>
+          <T v="labelSmall" w={700} color={alpha(Brand.white, 0.7)} style={{ letterSpacing: 1 }}>
+            {rumble.status === 'settled' ? 'PRIZE · PAID' : 'PRIZE TO BE WON · LAST MANAGER STANDING'}
+          </T>
+          <T mono w={800} color={Brand.white} style={{ fontSize: 34, lineHeight: 42, letterSpacing: -1 }}>
+            {whole(rumble.prizePoolCents)}
+          </T>
+          <T v="labelLarge" w={700} color={theme.accent}>
+            {rumble.stakeCents === 0 ? 'Free to enter' : `Entry ${whole(rumble.stakeCents)}`}
+            {` · GW${rumble.startGameweek} – GW${rumble.endGameweek}`}
+            {rumble.fixedPrizeCents == null && rumble.status === 'open' ? ' · the prize grows as managers join' : ''}
+          </T>
+        </View>
+      ) : null}
       {campaign.countdownTo ? <Countdown to={campaign.countdownTo} label={campaign.countdownLabel} accent={theme.accent} /> : null}
-      {campaign.highlights.length ? (
+      {highlights.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 18 }}>
-          {campaign.highlights.map((h) => (
+          {highlights.map((h) => (
             <View key={h.label} style={{ flexGrow: 1, minWidth: 120, padding: 12, borderRadius: 16, backgroundColor: alpha(Brand.midnight, 0.32) }}>
               <T v="labelSmall" color={alpha(Brand.white, 0.66)}>
                 {h.label.toUpperCase()}
